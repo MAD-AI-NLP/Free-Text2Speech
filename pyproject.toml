@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "freetext2speech"
+version = "0.3.0"
+description = "Free text-to-speech in a cloned voice, with subtitles: MP3 + SRT/word timestamps. CLI first, web page included. Runs locally on GPU or CPU."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10,<3.14"
+keywords = ["tts", "voice-cloning", "narration", "subtitles", "srt", "whisper", "mp3"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = ["numpy", "imageio-ffmpeg"]
+
+[project.urls]
+Homepage = "https://github.com/MAD-AI-NLP/FreeText2Speech"
+Issues = "https://github.com/MAD-AI-NLP/FreeText2Speech/issues"
+
+[project.optional-dependencies]
+pocket = ["pocket-tts>=4.0,<5", "faster-whisper>=1.1"]
+web = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9"]
+qwen = ["qwen-tts", "faster-whisper>=1.1"]
+dev = ["pytest", "httpx", "huggingface_hub"]
+
+[project.scripts]
+freetext2speech = "freetext2speech.cli:main"
+ft2s = "freetext2speech.cli:main"          # short alias
+
+[tool.setuptools]
+packages = ["freetext2speech"]
+
+[tool.setuptools.package-data]
+freetext2speech = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E701", "E702", "B008", "B905"]   # B008: FastAPI's Form(...)/File(...) defaults are the normal style

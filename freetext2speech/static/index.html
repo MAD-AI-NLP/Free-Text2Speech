@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeText2Speech</title>
+<style>
+:root{--ink:#0f1114;--mute:#777c84;--line:#e8e8ec;--tag:#a83fb5;--tagbg:#fdf6fe;--tagline:#f1d9f4}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff;padding-bottom:110px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--tag);outline-offset:2px}
+header{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+.settings{display:flex;gap:8px;flex-wrap:wrap}
+select{border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;font-size:14px}
+main{max-width:872px;margin:0 auto;padding:56px 16px}
+#voiceBtn{display:inline-flex;align-items:center;gap:9px;font-weight:500;max-width:100%}
+#voiceBtn.drag{border-color:var(--tag);background:var(--tagbg)}
+#voiceName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8a6f60,#241a16);flex:none}
+#voiceRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#voicePlayer{height:34px;max-width:100%}
+.editor{position:relative;margin-top:14px;min-height:300px}
+.editor pre,.editor textarea{margin:0;font:inherit;line-height:1.7;white-space:pre-wrap;overflow-wrap:break-word;padding:2px 0;border:0;width:100%;letter-spacing:normal}
+.editor pre{min-height:300px;color:var(--ink);pointer-events:none}
+.editor pre mark{color:var(--tag);background:var(--tagbg);border-radius:6px;box-shadow:0 0 0 1px var(--tagline)}
+.editor textarea{position:absolute;inset:0;height:100%;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:var(--ink);outline:0}
+.editor textarea::placeholder{color:#a4a8ae}
+#refRow{display:none;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+label.consent{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+#note{font-size:13px;color:var(--mute);margin:8px 0 0}
+#status{margin-top:20px}
+#status progress{width:100%;height:6px;accent-color:var(--ink)}
+.error{color:#b3261e}
+.warn{font-size:14px;background:#fff8e6;border-radius:10px;padding:8px 12px;margin:8px 0}
+#result{display:none;margin-top:28px;border:1px solid var(--line);border-radius:16px;padding:18px}
+#player{width:100%}
+.downloads{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.downloads a{border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:var(--ink);text-decoration:none;font-size:14px}
+.scroll{max-height:360px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+td.time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.on{background:var(--tagbg)}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:14px 16px}
+.bar{max-width:840px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.small{font-size:13px;color:var(--mute)}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.split{display:flex;position:relative}
+.split button:first-child{border-radius:12px 0 0 12px}
+.split button:last-child{border-radius:0 12px 12px 0;border-left:0;padding:8px 10px}
+#menu{display:none;position:absolute;bottom:48px;right:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0000001a;padding:6px;min-width:230px}
+#menu button{display:block;width:100%;text-align:left;border:0;border-radius:8px;font-size:14px}
+#menu button:hover{background:#f5f5f7}
+nav.tabs{display:flex;gap:6px;max-width:872px;margin:18px auto 0;padding:0 16px}
+nav.tabs button{border:0;border-radius:10px;padding:7px 14px;color:var(--mute);font-weight:500}
+nav.tabs button[aria-selected=true]{background:#f3f3f5;color:var(--ink)}
+.hidden{display:none!important}
+.srtbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:6px 0}
+.srtbar input[type=number]{width:70px;border:1px solid var(--line);border-radius:10px;padding:5px 8px}
+.srtbar input[type=number]:disabled{opacity:.45}
+.chip{padding:4px 10px;border-radius:999px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.srtbar .hint{flex-basis:100%;font-size:12px}
+#audioRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#audioBtn{display:inline-flex;align-items:center;gap:9px;font-weight:500;max-width:100%}
+#audioBtn.drag{border-color:var(--tag);background:var(--tagbg)}
+#audioName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;font-size:14px;color:var(--mute)}
+#goSrt{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+#go{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>FreeText2Speech</h1>
+  <div class="settings">
+    <select id="engine" aria-label="Engine"></select>
+    <select id="language" aria-label="Language"></select>
+  </div>
+</header>
+<nav class="tabs" role="tablist">
+  <button id="tabTts" role="tab" aria-selected="true" type="button">Text to speech</button>
+  <button id="tabSrt" role="tab" aria-selected="false" type="button">MP3 to subtitles</button>
+</nav>
+
+<main>
+  <div id="ttsPanel">
+  <div id="voiceRow">
+    <button id="voiceBtn" type="button"><span class="dot"></span><span id="voiceName">Upload speaker voice (MP3, 5 s or more)</span></button>
+    <audio id="voicePlayer" controls hidden></audio>
+    <input id="voice" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac,audio/*" hidden>
+  </div>
+  <input id="refRow" placeholder="Optional: the exact words spoken in the voice sample. Left empty, Whisper writes them down.">
+
+  <div class="editor">
+    <pre id="mirror" aria-hidden="true"></pre>
+    <textarea id="text" spellcheck="false" aria-label="Story text"
+      placeholder="Paste your story here. Add tags like [intense] or [serious], or use Auto-tag."></textarea>
+  </div>
+
+  <label class="consent"><input type="checkbox" id="consent">
+    <span>This is my voice, or I have the speaker's permission to clone it.</span></label>
+  <p id="note"></p>
+  <div id="gpuProblem" class="warn" hidden></div>
+  </div>
+
+  <div id="status" role="status"></div>
+
+  <section id="srtPanel" class="hidden">
+    <div id="audioRow">
+      <button id="audioBtn" type="button"><span class="dot"></span><span id="audioName">Upload an MP3 to get subtitles (SRT)</span></button>
+      <input id="audio" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac,audio/*" hidden>
+    </div>
+    <div class="row">
+      <label>Spoken language
+        <select id="srtLanguage"><option value="auto">Auto-detect</option><option>english</option><option>french</option>
+        <option>arabic</option><option>spanish</option><option>german</option><option>italian</option><option>portuguese</option>
+        <option>dutch</option><option>turkish</option><option>russian</option><option>chinese</option><option>japanese</option>
+        <option>korean</option><option>hindi</option><option>polish</option><option>ukrainian</option><option>swedish</option></select></label>
+      <label>Accuracy
+        <select id="srtModel"><option value="tiny">Fastest (tiny)</option><option value="base">Fast (base)</option>
+        <option value="small" selected>Balanced (small)</option><option value="medium">Best (medium, slower)</option></select></label>
+      <button id="goSrt" type="button" disabled>Create subtitles</button>
+    </div>
+    <p class="small">Nothing is cloned here: Whisper listens to the file and writes the subtitles. The first run downloads the Whisper model.</p>
+  </section>
+
+  <section id="result">
+    <audio id="player" controls></audio>
+    <div class="downloads" id="downloads"></div>
+    <div class="srtbar" id="srtbar">
+      <span>Words per subtitle:</span>
+      <input type="number" id="maxWords" min="1" max="100" value="8" aria-label="Words per subtitle">
+      <button type="button" class="chip" data-w="1">1</button>
+      <button type="button" class="chip" data-w="3">3</button>
+      <button type="button" class="chip" data-w="5">5</button>
+      <button type="button" class="chip" data-w="7">7</button>
+      <button type="button" class="chip" data-w="8">8</button>
+      <button type="button" class="chip" data-w="10">10</button>
+      <button type="button" class="chip" data-w="auto" id="chipAuto">Auto</button>
+      <span class="hint">Type any number from 1 to 100, or pick Auto to split by sentences and pauses. The SRT download updates as you change it.</span>
+    </div>
+    <div id="warnings"></div>
+    <p class="small" id="timingNote"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Start</th><th>End</th><th>Sentence</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<footer id="ttsFooter"><div class="bar">
+  <span class="small" id="engineInfo">Loading…</span>
+  <div class="actions">
+    <span class="small" id="count">0 characters · unlimited</span>
+    <div class="split">
+      <button id="autotag" type="button">☺ Auto-tag</button>
+      <button id="menuBtn" type="button" aria-label="Auto-tag options" aria-expanded="false">⌄</button>
+      <div id="menu">
+        <button type="button" data-action="rules">Auto-tag: quick (offline)</button>
+        <button type="button" data-action="ollama">Auto-tag: local LLM (Ollama)</button>
+        <button type="button" data-action="clear">Remove all tags</button>
+        <button type="button" data-action="undo">Undo last tag change</button>
+      </div>
+    </div>
+    <button id="go" type="button" disabled>Generate speech</button>
+  </div>
+</div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const TAG = /\[[A-Za-z][A-Za-z _-]{0,30}\]/g;
+let config = {engines: []}, voiceFile = null, voiceURL = null, busy = false, previous = null;
+
+const escapeHtml = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function refresh() {
+  const value = $('text').value;
+  $('mirror').innerHTML = escapeHtml(value).replace(TAG, '<mark>$&</mark>') + '\n';
+  $('count').textContent = `${value.length.toLocaleString('en-US')} characters · unlimited`;
+  $('go').disabled = busy || !voiceFile || !value.trim() || !$('consent').checked;
+}
+
+function setVoice(file) {
+  if (!file) return;
+  voiceFile = file;
+  if (voiceURL) URL.revokeObjectURL(voiceURL);
+  voiceURL = URL.createObjectURL(file);
+  $('voiceName').textContent = file.name;
+  $('voicePlayer').src = voiceURL;
+  $('voicePlayer').hidden = false;
+  $('consent').checked = false;
+  refresh();
+}
+$('voiceBtn').onclick = () => $('voice').click();
+$('voice').onchange = e => setVoice(e.target.files[0]);
+for (const ev of ['dragover', 'dragleave', 'drop']) $('voiceBtn').addEventListener(ev, e => {
+  e.preventDefault();
+  $('voiceBtn').classList.toggle('drag', ev === 'dragover');
+  if (ev === 'drop') setVoice(e.dataTransfer.files[0]);
+});
+$('text').oninput = refresh;
+$('consent').onchange = refresh;
+
+async function api(url, options) {
+  const res = await fetch(url, options);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `Request failed (${res.status})`);
+  return body;
+}
+function showStatus(message, progress, isError) {
+  const box = $('status');
+  box.replaceChildren();
+  const p = document.createElement('div');
+  p.textContent = message;
+  if (isError) p.className = 'error';
+  box.append(p);
+  if (progress !== undefined) {
+    const bar = document.createElement('progress');
+    bar.max = 1; bar.value = progress;
+    box.append(bar);
+  }
+}
+
+async function tagText(action) {
+  $('menu').style.display = 'none';
+  $('menuBtn').setAttribute('aria-expanded', 'false');
+  if (action === 'undo') { if (previous !== null) { $('text').value = previous; previous = null; refresh(); } return; }
+  const text = $('text').value;
+  if (!text.trim()) return;
+  if (action === 'clear') {
+    previous = text;
+    $('text').value = text.replace(TAG, '').replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+|[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+    return refresh();
+  }
+  $('autotag').disabled = true;
+  try {
+    const out = await api('/api/tag', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, method: action})});
+    if ($('text').value !== text) return;        // the user kept typing: do not overwrite
+    previous = text; $('text').value = out.text; $('status').replaceChildren();
+  } catch (e) { showStatus(e.message, undefined, true); }
+  finally { $('autotag').disabled = false; refresh(); }
+}
+$('autotag').onclick = () => tagText('rules');
+$('menuBtn').onclick = e => {
+  e.stopPropagation();
+  const open = $('menu').style.display !== 'block';
+  $('menu').style.display = open ? 'block' : 'none';
+  $('menuBtn').setAttribute('aria-expanded', open);
+};
+$('menu').onclick = e => e.target.dataset.action && tagText(e.target.dataset.action);
+document.addEventListener('click', e => { if (!$('menu').contains(e.target)) $('menu').style.display = 'none'; });
+
+const current = () => config.engines.find(x => x.name === $('engine').value);
+function engineChanged() {
+  const e = current();
+  const keep = $('language').value;
+  $('language').replaceChildren(...e.languages.map(l => new Option(l[0].toUpperCase() + l.slice(1), l)));
+  if (e.languages.includes(keep)) $('language').value = keep;
+  // chatterbox, pocket and qwen use the GPU when the server found one
+  const where = e.name !== 'demo' && config.gpu ? `GPU: ${config.gpu} (${config.gpu_gb} GB)`
+    : e.needs_gpu ? 'needs an NVIDIA GPU' : 'runs on CPU';
+  $('engineInfo').textContent = `${e.label} · ${where}`;
+  $('gpuProblem').textContent = config.gpu_problem || '';
+  $('gpuProblem').hidden = !config.gpu_problem;
+  $('refRow').style.display = e.name === 'qwen' ? 'block' : 'none';
+  $('note').textContent = e.name === 'demo'
+    ? 'Demo engine: the output is beeps, not speech. It only tests the app.'
+    : e.supports_emotion ? 'With this engine, tags also change how expressive the voice is.'
+    : 'With this engine, tags change pace, pauses and loudness. They do not change the emotion in the voice.';
+  if (!e.installed) $('note').textContent = `${e.label} is not installed yet. See the README.`;
+}
+
+function clock(t) {
+  const tenths = Math.round(t * 10);
+  return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
+}
+let sentences = [], currentJob = null;
+function showResult(id, job) {
+  sentences = job.sentences;
+  const fromAudio = job.kind === 'transcribe';
+  $('player').src = fromAudio ? audioURL : `/api/jobs/${id}/mp3`;
+  currentJob = id;
+  const kinds = fromAudio ? [['srt','Subtitles (SRT)'],['csv','Timestamps (CSV)'],['json','Words (JSON)']]
+    : [['mp3','MP3'],['srt','Subtitles (SRT)'],['csv','Timestamps (CSV)'],['json','Words (JSON)'],['tagged','Tagged text']];
+  $('downloads').replaceChildren(...kinds
+    .map(([kind, label]) => Object.assign(document.createElement('a'), {href: `/api/jobs/${id}/${kind}`, textContent: '↓ ' + label, download: '', id: 'dl-' + kind})));
+  setSrtLink();
+  $('warnings').replaceChildren(...job.warnings.map(w => Object.assign(document.createElement('div'), {className: 'warn', textContent: w})));
+  const ran = (fromAudio ? 'Whisper' : job.engine) + ` on ${job.device.startsWith('cuda') ? 'GPU' + (job.gpu ? ' (' + job.gpu + ')' : '') : 'CPU'} · ` +
+    `${job.duration.toFixed(1)} s of audio in ${job.seconds.toFixed(1)} s. `;
+  $('timingNote').textContent = ran + (fromAudio ? 'Click a row to listen from there.' : job.timing === 'whisper'
+    ? 'Word times measured with Whisper. Click a row to listen from there.'
+    : 'Sentence times come from the generated audio; times inside a sentence are estimates. Click a row to listen.');
+  $('rows').replaceChildren(...sentences.map(s => {
+    const tr = document.createElement('tr');
+    tr.tabIndex = 0;
+    for (const [value, cls] of [[clock(s.start), 'time'], [clock(s.end), 'time'], [s.text, '']]) {
+      const td = document.createElement('td'); td.textContent = value; td.className = cls; tr.append(td);
+    }
+    tr.onclick = () => { $('player').currentTime = s.start; $('player').play(); };
+    tr.onkeydown = e => { if (e.key === 'Enter') tr.onclick(); };
+    return tr;
+  }));
+  $('result').style.display = 'block';
+  $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+let autoWords = false;
+function maxWordsValue() {
+  if (autoWords) return 0;
+  const n = parseInt($('maxWords').value, 10);
+  return Number.isFinite(n) ? Math.min(100, Math.max(1, n)) : 8;
+}
+function syncChips() {
+  $('maxWords').disabled = autoWords;
+  const n = maxWordsValue();
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed',
+    c.dataset.w === 'auto' ? autoWords : (!autoWords && String(n) === c.dataset.w)));
+}
+function setSrtLink() {
+  const a = $('dl-srt');
+  if (a && currentJob) a.href = `/api/jobs/${currentJob}/srt?max_words=${maxWordsValue()}`;
+  syncChips();
+}
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+  autoWords = c.dataset.w === 'auto';
+  if (!autoWords) $('maxWords').value = c.dataset.w;
+  setSrtLink();
+});
+$('maxWords').oninput = () => { autoWords = false; setSrtLink(); };
+syncChips();
+$('player').ontimeupdate = () => {
+  const t = $('player').currentTime;
+  [...$('rows').children].forEach((tr, i) => tr.classList.toggle('on', t >= sentences[i].start && t < sentences[i].end));
+};
+
+$('go').onclick = async () => {
+  busy = true; refresh();
+  $('result').style.display = 'none';
+  showStatus('Uploading…', 0);
+  const form = new FormData();
+  form.append('voice', voiceFile);
+  form.append('text', $('text').value);
+  form.append('engine', $('engine').value);
+  form.append('language', $('language').value);
+  form.append('ref_text', $('refRow').value);
+  form.append('consent', $('consent').checked);
+  try {
+    const {id} = await api('/api/jobs', {method: 'POST', body: form});
+    for (;;) {
+      const job = await api(`/api/jobs/${id}`);
+      if (job.status === 'error') throw new Error(job.message);
+      if (job.status === 'done') { $('status').replaceChildren(); showResult(id, job); break; }
+      showStatus(job.message, job.progress);
+      await new Promise(r => setTimeout(r, 800));
+    }
+  } catch (e) { showStatus(e.message, undefined, true); }
+  finally { busy = false; refresh(); }
+};
+
+let audioFile = null, audioURL = null;
+function setAudio(file) {
+  if (!file) return;
+  audioFile = file;
+  if (audioURL) URL.revokeObjectURL(audioURL);
+  audioURL = URL.createObjectURL(file);
+  $('audioName').textContent = `${file.name} (${(file.size / 1048576).toFixed(1)} MB)`;
+  $('goSrt').disabled = busy;
+}
+$('audioBtn').onclick = () => $('audio').click();
+$('audio').onchange = e => setAudio(e.target.files[0]);
+for (const ev of ['dragover', 'dragleave', 'drop']) $('audioBtn').addEventListener(ev, e => {
+  e.preventDefault();
+  $('audioBtn').classList.toggle('drag', ev === 'dragover');
+  if (ev === 'drop') setAudio(e.dataTransfer.files[0]);
+});
+$('goSrt').onclick = async () => {
+  busy = true; $('goSrt').disabled = true; refresh();
+  $('result').style.display = 'none';
+  showStatus('Uploading…', 0);
+  const form = new FormData();
+  form.append('audio', audioFile);
+  form.append('language', $('srtLanguage').value);
+  form.append('model', $('srtModel').value);
+  try {
+    const {id} = await api('/api/transcribe', {method: 'POST', body: form});
+    for (;;) {
+      const job = await api(`/api/jobs/${id}`);
+      if (job.status === 'error') throw new Error(job.message);
+      if (job.status === 'done') { $('status').replaceChildren(); showResult(id, job); break; }
+      showStatus(job.message, job.progress);
+      await new Promise(r => setTimeout(r, 800));
+    }
+  } catch (e) { showStatus(e.message, undefined, true); }
+  finally { busy = false; $('goSrt').disabled = !audioFile; refresh(); }
+};
+
+function showTab(name) {
+  const srt = name === 'srt';
+  $('tabTts').setAttribute('aria-selected', !srt);
+  $('tabSrt').setAttribute('aria-selected', srt);
+  $('srtPanel').classList.toggle('hidden', !srt);
+  for (const id of ['ttsPanel', 'ttsFooter']) $(id).classList.toggle('hidden', srt);
+  document.querySelector('.settings').classList.toggle('hidden', srt);
+  $('result').style.display = 'none';
+  $('status').replaceChildren();
+}
+$('tabTts').onclick = () => showTab('tts');
+$('tabSrt').onclick = () => showTab('srt');
+
+api('/api/config').then(c => {
+  config = c;
+  $('engine').replaceChildren(...c.engines.map(e => new Option(e.label + (e.installed ? '' : ' (not installed)'), e.name)));
+  $('engine').value = c.default_engine;
+  $('engine').onchange = engineChanged;
+  engineChanged(); refresh();
+}).catch(e => showStatus(e.message, undefined, true));
+</script>
+</body>
+</html>
