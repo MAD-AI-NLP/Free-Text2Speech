@@ -1,6 +1,6 @@
 # FreeText2Speech
 
-[![tests](https://github.com/MAD-AI-NLP/FreeText2Speech/actions/workflows/tests.yml/badge.svg)](https://github.com/MAD-AI-NLP/FreeText2Speech/actions/workflows/tests.yml)
+[![tests](https://github.com/MAD-AI-NLP/Free-Text2Speech/actions/workflows/tests.yml/badge.svg)](https://github.com/MAD-AI-NLP/Free-Text2Speech/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.10--3.13-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -11,6 +11,10 @@ falls back to the CPU when there is not**. Nothing is sent to a cloud service.
 
 It is a command line tool first (`freetext2speech`, or `ft2s` for short). A web page is included
 for people who prefer a UI.
+
+![FreeText2Speech web page](docs/screenshot.png)
+
+*The web page, shown with the demo engine. Everything it does is also available from the command line.*
 
 ```console
 $ freetext2speech generate story.txt -v my_voice.mp3 --auto-tag --i-have-permission
@@ -49,8 +53,8 @@ $ freetext2speech generate story.txt -v my_voice.mp3 --auto-tag --i-have-permiss
 Needs Windows 10/11 and about 15 GB of free disk space.
 
 ```powershell
-git clone https://github.com/MAD-AI-NLP/FreeText2Speech.git
-cd FreeText2Speech
+git clone https://github.com/MAD-AI-NLP/Free-Text2Speech.git
+cd Free-Text2Speech
 powershell -ExecutionPolicy Bypass -File .\freetext2speech.ps1
 ```
 
@@ -70,8 +74,8 @@ Script options (put them first): `--cpu`, `--reinstall`, `--setup-only`.
 Needs Python 3.10 - 3.13.
 
 ```bash
-git clone https://github.com/MAD-AI-NLP/FreeText2Speech.git
-cd FreeText2Speech
+git clone https://github.com/MAD-AI-NLP/Free-Text2Speech.git
+cd Free-Text2Speech
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[pocket,web]"           # CPU
 # NVIDIA GPU: see docs/GPU_SETUP.md, then:  pip install -e ".[qwen,web]"
@@ -210,10 +214,9 @@ Upload the voice, paste the text, click **Auto-tag** if you want, then **Generat
 **MP3 to subtitles** tab does the same as `transcribe`. The subtitle length control (number, chips
 or Auto) updates the SRT download live.
 
-![The web page](docs/screenshot.png)
 ![MP3 to subtitles](docs/screenshot_subtitles.png)
 
-*Screenshots use the demo engine and stand-in data.*
+*Screenshot with stand-in data.*
 
 ## How it works
 
